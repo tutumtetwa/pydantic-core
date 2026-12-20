@@ -113,7 +113,10 @@ impl Validator for ConstrainedFloatValidator {
             let tolerance = 1e-9;
             let rounded_div = (float / multiple_of).round();
             let diff = (float - (rounded_div * multiple_of)).abs();
-            if diff > tolerance {
+            // For non-finite inputs `diff` is NaN (e.g. `inf - inf`), and `NaN > tolerance`
+            // is false, so without this guard nan/inf/-inf would silently pass `multiple_of`
+            // when `allow_inf_nan` is enabled. Reject them, like the le/lt/ge/gt checks below.
+            if !float.is_finite() || diff > tolerance {
                 return Err(ValError::new(
                     ErrorType::MultipleOf {
                         multiple_of: multiple_of.into(),

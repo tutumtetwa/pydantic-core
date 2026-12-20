@@ -162,6 +162,15 @@ def test_float_multiple_of(py_and_json: PyAndJson, multiple_of, input_value, err
         assert isinstance(output, float)
 
 
+@pytest.mark.parametrize('input_value', [float('nan'), float('inf'), float('-inf')])
+def test_float_multiple_of_non_finite(input_value):
+    # `allow_inf_nan` defaults to True, so these reach the multiple_of check; they must be
+    # rejected rather than silently passing because `diff` is NaN for non-finite inputs.
+    v = SchemaValidator(cs.float_schema(multiple_of=2.0))
+    with pytest.raises(ValidationError, match='Input should be a multiple of 2'):
+        v.validate_python(input_value)
+
+
 def test_union_float(py_and_json: PyAndJson):
     v = py_and_json(
         {'type': 'union', 'choices': [{'type': 'float', 'strict': True}, {'type': 'float', 'multiple_of': 7}]}
